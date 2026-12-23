@@ -114,3 +114,5 @@ Scanner findings are heuristic indicators and require developer review. They are
 ## License
 
 MIT License
+## Code Quality Analysis
+This repository is analyzed using SonarQube Cloud.
