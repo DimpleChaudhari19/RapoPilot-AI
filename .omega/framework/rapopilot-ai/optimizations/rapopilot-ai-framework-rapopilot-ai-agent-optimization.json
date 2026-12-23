@@ -1,0 +1,38 @@
+{
+  "candidates": [
+    {
+      "description": "Baseline candidate generated from a code-first Omega agent.",
+      "id": "rapopilot-ai-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "agentId": "rapopilot-ai",
+            "bundleId": "rapopilot-ai-framework",
+            "role": "baseline"
+          }
+        }
+      },
+      "spec": "../agents/rapopilot-ai.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedScenarios": 0,
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "evalSuites": [
+    "../evals/rapopilot-ai-framework-rapopilot-ai-agent-eval.json"
+  ],
+  "id": "rapopilot-ai-framework-rapopilot-ai-agent-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "agentId": "rapopilot-ai",
+        "bundleId": "rapopilot-ai-framework",
+        "optimizer": "agent"
+      }
+    }
+  }
+}

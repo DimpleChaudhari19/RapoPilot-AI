@@ -1,0 +1,227 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RapoPilot AI | Repository Intelligence</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1120;color:#e5e7eb;font-family:Segoe UI,Arial,sans-serif}
+header{padding:25px 5%;background:#111c30;border-bottom:1px solid #263650}
+h1{margin:0;color:#78aaff;font-size:30px}
+header p{color:#9caec8;margin-bottom:0}
+main{max-width:1450px;margin:auto;padding:28px 5%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:11px 17px;background:#3478f6;color:white;cursor:pointer;font-weight:600}
+button:hover{background:#5591ff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:17px;margin:25px 0}
+.card,.panel{background:#192941;border:1px solid #293d5b;border-radius:14px;padding:22px}
+.card span{color:#aabbd2;font-size:14px}
+.card strong{display:block;font-size:34px;margin-top:14px}
+.high{color:#ff7777}.medium{color:#ffc36b}.low{color:#69c5ff}
+.panel{margin-top:22px}
+.panel h2{margin-top:0}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;margin:20px 0}
+input,select{width:100%;padding:13px;border-radius:8px;border:1px solid #405575;background:#101b2d;color:white}
+input:focus,select:focus{outline:2px solid #5591ff}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:15px 12px;border-bottom:1px solid #354761}
+th{color:#9db9df}
+.table-wrap{overflow-x:auto}
+.pill{padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.pill.HIGH{background:#512c38;color:#ff9999}
+.pill.MEDIUM{background:#51412c;color:#ffd08a}
+.pill.LOW{background:#203f59;color:#8bd5ff}
+#status{color:#70dfa2;margin-top:12px}
+.muted{color:#9aabc2}
+.footer{margin-top:20px;color:#8496b0;font-size:13px}
+@media(max-width:750px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:span 2}}
+@media(max-width:450px){.filters{grid-template-columns:1fr}.filters input{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>RapoPilot AI</h1>
+  <p>Repository Intelligence & Code Quality Dashboard</p>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <h2>Project Overview</h2>
+      <div id="status">Loading report...</div>
+    </div>
+    <div>
+      <button onclick="loadReport()">↻ Refresh Report</button>
+      <button onclick="exportCSV()">↓ Export CSV</button>
+    </div>
+  </div>
+
+  <section class="cards">
+    <div class="card"><span>Scanned Files</span><strong id="files">0</strong></div>
+    <div class="card"><span>Total Findings</span><strong id="total">0</strong></div>
+    <div class="card"><span>High Severity</span><strong class="high" id="high">0</strong></div>
+    <div class="card"><span>Medium Severity</span><strong class="medium" id="medium">0</strong></div>
+    <div class="card"><span>Low Severity</span><strong class="low" id="low">0</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>Code Quality Findings</h2>
+    <p class="muted">Search and filter repository issues by file, severity or rule.</p>
+
+    <div class="filters">
+      <input id="search" placeholder="Search file, rule or line..." oninput="filterFindings()">
+      <select id="severityFilter" onchange="filterFindings()">
+        <option value="ALL">All Severities</option>
+        <option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="LOW">LOW</option>
+      </select>
+      <select id="ruleFilter" onchange="filterFindings()">
+        <option value="ALL">All Rules</option>
+      </select>
+      <button onclick="clearFilters()">Clear Filters</button>
+    </div>
+
+    <p class="muted" id="resultCount">Showing 0 findings</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>File</th><th>Line</th><th>Rule</th><th>Severity</th></tr>
+        </thead>
+        <tbody id="findings"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="muted" style="text-align:center;padding:20px"></p>
+  </section>
+
+  <p class="footer">RapoPilot AI · Local Repository Analysis · Report-based dashboard</p>
+</main>
+
+<script>
+let allFindings = [];
+let visibleFindings = [];
+
+async function loadReport() {
+  const status = document.getElementById("status");
+  status.textContent = "Loading report...";
+
+  try {
+    const response = await fetch("/reports/scan-report.json?t=" + Date.now());
+    if (!response.ok) throw new Error("Report unavailable. Run npm start first.");
+
+    const report = await response.json();
+    const result = report.result;
+
+    if (!result || !Array.isArray(result.findings)) {
+      throw new Error("Invalid report format.");
+    }
+
+    allFindings = result.findings.map(f => ({
+      ...f,
+      severity: String(f.severity || "LOW").toUpperCase()
+    }));
+
+    document.getElementById("files").textContent = result.scannedFiles ?? 0;
+    document.getElementById("total").textContent = allFindings.length;
+    document.getElementById("high").textContent =
+      allFindings.filter(f => f.severity === "HIGH").length;
+    document.getElementById("medium").textContent =
+      allFindings.filter(f => f.severity === "MEDIUM").length;
+    document.getElementById("low").textContent =
+      allFindings.filter(f => f.severity === "LOW").length;
+
+    const ruleSelect = document.getElementById("ruleFilter");
+    ruleSelect.replaceChildren(new Option("All Rules", "ALL"));
+
+    [...new Set(allFindings.map(f => f.rule).filter(Boolean))]
+      .sort()
+      .forEach(rule => ruleSelect.add(new Option(rule, rule)));
+
+    filterFindings();
+    status.textContent = "✓ Report loaded successfully";
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  }
+}
+
+function filterFindings() {
+  const search = document.getElementById("search").value.trim().toLowerCase();
+  const severity = document.getElementById("severityFilter").value;
+  const rule = document.getElementById("ruleFilter").value;
+
+  visibleFindings = allFindings.filter(f => {
+    const searchable = [f.file, f.rule, f.line, f.severity]
+      .join(" ").toLowerCase();
+
+    return searchable.includes(search)
+      && (severity === "ALL" || f.severity === severity)
+      && (rule === "ALL" || f.rule === rule);
+  });
+
+  const tbody = document.getElementById("findings");
+  tbody.replaceChildren();
+
+  visibleFindings.forEach(f => {
+    const tr = document.createElement("tr");
+
+    [f.file ?? "-", f.line ?? "-", f.rule ?? "-", f.severity].forEach((value, index) => {
+      const td = document.createElement("td");
+
+      if (index === 3) {
+        const badge = document.createElement("span");
+        badge.className = "pill " + f.severity;
+        badge.textContent = f.severity;
+        td.appendChild(badge);
+      } else {
+        td.textContent = value;
+      }
+
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById("resultCount").textContent =
+    "Showing " + visibleFindings.length + " of " + allFindings.length + " findings";
+
+  document.getElementById("empty").textContent =
+    visibleFindings.length ? "" : "No matching findings found.";
+}
+
+function clearFilters() {
+  document.getElementById("search").value = "";
+  document.getElementById("severityFilter").value = "ALL";
+  document.getElementById("ruleFilter").value = "ALL";
+  filterFindings();
+}
+
+function exportCSV() {
+  if (!visibleFindings.length) {
+    alert("No findings to export.");
+    return;
+  }
+
+  const rows = [
+    ["File", "Line", "Rule", "Severity"],
+    ...visibleFindings.map(f => [f.file, f.line, f.rule, f.severity])
+  ];
+
+  const csv = rows.map(row =>
+    row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
+  ).join("\n");
+
+  const blob = new Blob([csv], {type: "text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "rapopilot-findings.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+loadReport();
+</script>
+</body>
+</html>

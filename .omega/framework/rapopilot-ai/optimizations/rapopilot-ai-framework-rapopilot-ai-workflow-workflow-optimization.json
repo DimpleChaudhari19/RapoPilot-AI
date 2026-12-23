@@ -1,0 +1,43 @@
+{
+  "agents": [
+    "../agents/rapopilot-ai.json"
+  ],
+  "candidates": [
+    {
+      "agents": [
+        "../agents/rapopilot-ai.json"
+      ],
+      "description": "Baseline candidate generated from a code-first Omega workflow.",
+      "id": "rapopilot-ai-workflow-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "rapopilot-ai-framework",
+            "role": "baseline",
+            "workflowId": "rapopilot-ai-workflow"
+          }
+        }
+      },
+      "workflow": "../workflows/rapopilot-ai-workflow.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "id": "rapopilot-ai-framework-rapopilot-ai-workflow-workflow-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "bundleId": "rapopilot-ai-framework",
+        "optimizer": "workflow",
+        "workflowId": "rapopilot-ai-workflow"
+      }
+    }
+  },
+  "workflowEvalSuites": [
+    "../workflow-evals/rapopilot-ai-framework-rapopilot-ai-workflow-workflow-eval.json"
+  ]
+}
